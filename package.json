@@ -1,0 +1,26 @@
+{
+  "name": "smartleads-ai-database",
+  "version": "1.0.0",
+  "description": "SmartLeads BI — AI models, LLM integration, and the database behind the login/registration pages. Frontend + zero-dependency API demo.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/smoke.js"
+  },
+  "keywords": [
+    "smartleads",
+    "bi",
+    "ai",
+    "llm",
+    "openrouter",
+    "database",
+    "auth"
+  ],
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

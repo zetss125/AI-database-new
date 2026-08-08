@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmartLeads BI — AI Models, LLM & Database</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --ink: #14161d; --muted: #5b6172;
+    --line: #e2e6f0; --brand: #4f46e5; --brand-2: #7c3aed;
+    --good: #059669; --warn: #d97706; --bad: #dc2626; --chip: #eef0ff;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1117; --card: #161b26; --ink: #e8eaf2; --muted: #9aa2b5;
+    --line: #262c3a; --chip: #232a3c; --brand: #818cf8; --brand-2: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+  button.primary { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; border: none; }
+  button.primary:disabled { opacity: .55; cursor: wait; }
+  .tabs { display: flex; gap: 6px; padding: 10px 22px 0; }
+  .tab { border: 1px solid var(--line); border-bottom: none; border-radius: 10px 10px 0 0; background: transparent; color: var(--muted); padding: 10px 16px; }
+  .tab.active { background: var(--card); color: var(--brand); font-weight: 600; }
+  main { max-width: 1080px; margin: 0 auto; padding: 20px 22px 60px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .card p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
+  textarea { resize: vertical; min-height: 60px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .error { background: rgba(220,38,38,.1); color: var(--bad); border: 1px solid var(--bad); padding: 10px 12px; border-radius: 8px; font-size: 13px; margin: 10px 0; display: none; }
+  .good { background: rgba(5,150,105,.1); color: var(--good); border: 1px solid var(--good); }
+  .chip { display: inline-block; background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  .mono { font-family: Consolas, monospace; font-size: 12px; }
+  .bar { height: 8px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+  .score-big { font-size: 40px; font-weight: 700; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.High { background: rgba(220,38,38,.14); color: var(--bad); }
+  .pill.Medium { background: rgba(217,119,6,.14); color: var(--warn); }
+  .pill.Low { background: rgba(5,150,105,.14); color: var(--good); }
+  .msg { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-size: 13px; margin-top: 10px; }
+  .actions { margin-top: 8px; }
+  .actions code { background: var(--chip); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  .muted { color: var(--muted); }
+  .section-title { font-size: 14px; font-weight: 600; margin: 18px 0 8px; }
+</style>
+</head>
+<body data-theme="dark">
+<header>
+  <h1>SmartLeads BI <span class="sub">— AI Models · LLM · Login/Registration Database</span></h1>
+  <div class="spacer"></div>
+  <span id="llmBadge" class="chip">LLM: checking…</span>
+  <button id="themeBtn">☀ Light</button>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="db">Accounts & Database</button>
+  <button class="tab" data-tab="ai">AI Models</button>
+  <button class="tab" data-tab="llm">LLM Assistant</button>
+</div>
+
+<main>
+  <!-- ═══════════ ACCOUNTS & DATABASE ═══════════ -->
+  <section class="panel active" id="panel-db">
+    <div class="grid">
+      <div class="card">
+        <h3>Register</h3>
+        <p>Writes a bcrypt-hashed user into <span class="mono">users.json</span> and returns a 7-day JWT.</p>
+        <label>Name</label><input id="regName" placeholder="Rawad" />
+        <label>Email</label><input id="regEmail" type="email" placeholder="rawad@example.com" />
+        <label>Password (min 6)</label><input id="regPass" type="password" placeholder="••••••" />
+        <div id="regError" class="error"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="primary" id="regBtn">Create Account</button>
+          <span id="regOk" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Login</h3>
+        <p>Checks the password against the bcrypt hash stored in the database and issues a signed token.</p>
+        <label>Email</label><input id="logEmail" type="email" placeholder="rawad@example.com" />
+        <label>Password</label><input id="logPass" type="password" placeholder="••••••" />
+        <div id="logError" class="error"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="primary" id="logBtn">Sign In</button>
+          <span id="logOk" class="muted"></span>
+        </div>
+        <div id="meCard" style="display:none; margin-top:12px; border-top:1px solid var(--line); padding-top:10px">
+          <div class="muted" style="font-size:12px">Signed in as <b id="meName"></b> (<span id="meEmail" class="mono"></span>)</div>
+          <label style="font-size:11px">JWT (demo — header.payload.signature, 7-day expiry)</label>
+          <textarea id="meToken" class="mono" rows="3" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Database — live status</div>
+    <div class="grid">
+      <div class="card">
+        <h3>Storage engine</h3>
+        <div id="dbStatus" class="muted">Loading…</div>
+      </div>
+      <div class="card">
+        <h3>Stored users <span class="chip" id="userCount">0</span></h3>
+        <p class="mono" style="font-size:11px">Passwords are never stored in plain text — only bcrypt hashes (12 rounds).</p>
+        <div style="max-height:230px; overflow:auto">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Password (hash)</th></tr></thead>
+            <tbody id="usersBody"><tr><td colspan="3" class="muted">No users yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ AI MODELS ═══════════ -->
+  <section class="panel" id="panel-ai">
+    <div class="grid">
+      <div class="card">
+        <h3>Lead behavior scoring model</h3>
+        <p>The behavioral sentence is tokenized into a 32-token sequence and blended 40% ONNX / 60% ten-factor decomposition into a single 0–100 score.</p>
+        <label>Platform</label>
+        <select id="aiPlatform">
+          <option>instagram</option><option>tiktok</option><option>facebook</option>
+          <option>google-ads</option><option>linkedin</option><option>twitter</option><option>unknown</option>
+        </select>
+        <label>Urgency</label>
+        <select id="aiUrgency"><option>medium</option><option>high</option><option>low</option></select>
+        <label>Behavioral signals (one per line)</label>
+        <textarea id="aiSignals" rows="5">Clicked the checkout link 3 times today
+Asked about pricing and refund policy
+Messaged at 9:02 PM</textarea>
+        <div class="row" style="margin-top:12px">
+          <button class="primary" id="scoreBtn">Run Model</button>
+          <span class="muted" id="scoreMeta"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Result</h3>
+        <div class="row" style="gap:18px">
+          <div><div class="score-big" id="scoreVal">—</div><div class="muted">Final score</div></div>
+          <div>
+            <div><span class="pill" id="scorePrio">—</span> <span class="muted" id="scoreConf"></span></div>
+            <div class="muted" id="scoreTrend" style="margin-top:6px"></div>
+          </div>
+        </div>
+        <div class="bar" style="margin:10px 0"><i id="scoreBar" style="width:0%"></i></div>
+        <div id="scoreAction" class="msg" style="display:none"></div>
+        <div id="scoreModel" class="muted" style="font-size:12px; margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="section-title">10-dimensional factor decomposition</div>
+    <div class="card">
+      <div style="max-height:340px; overflow:auto">
+        <table>
+          <thead><tr><th>Factor</th><th>Raw</th><th>Weight</th><th>Contribution</th><th>Evidence</th></tr></thead>
+          <tbody id="factorBody"><tr><td colspan="5" class="muted">Run the model to see the breakdown.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ LLM ═══════════ -->
+  <section class="panel" id="panel-llm">
+    <div class="grid">
+      <div class="card">
+        <h3>Lead Assistant chat</h3>
+        <p>Answers questions about the seeded lead dataset. Emails/phones are always sent to the LLM as <span class="mono">[redacted]</span>.</p>
+        <input id="chatQuery" placeholder="e.g. Which leads are hot and from Instagram?" />
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="chatBtn">Send</button>
+          <span class="muted" id="chatMeta"></span>
+        </div>
+        <div id="chatOut" class="msg" style="display:none"></div>
+        <div class="actions" id="chatActions" style="display:none"></div>
+      </div>
+
+      <div class="card">
+        <h3>Marketing strategy</h3>
+        <p>An expert retail marketer builds a plan + task list from the scored lead dataset.</p>
+        <label><input type="checkbox" id="assignTasks" checked style="width:auto" /> Assign tasks to the team</label>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="stratBtn">Generate Strategy</button>
+          <span class="muted" id="stratMeta"></span>
+        </div>
+        <div id="stratOut" class="msg" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Product review generation (AI)</h3>
+      <p>Generates realistic 1–5 star reviews, with a summary. Uses the LLM when a key is set, else a local generator.</p>
+      <div class="grid">
+        <div>
+          <label>Product name</label>
+          <input id="prodName" value="Wireless Bluetooth Earbuds Pro" />
+        </div>
+        <div>
+          <label>Count</label>
+          <input id="prodCount" type="number" value="5" min="1" max="10" />
+        </div>
+      </div>
+      <label>Description (optional)</label>
+      <textarea id="prodDesc" rows="2">Premium earbuds with noise cancelling, 30-hour battery, and quick pairing.</textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="revBtn">Generate Reviews</button>
+        <span class="muted" id="revMeta"></span>
+      </div>
+      <div id="revOut" class="msg" style="display:none"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error(data.error || "Request failed (" + res.status + ")");
+  return data;
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+function showError(id, msg) { const el = $(id); el.textContent = msg; el.style.display = "block"; }
+function hideError(id) { $(id).style.display = "none"; }
+
+// tabs
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + t.dataset.tab));
+}));
+
+// theme
+$("themeBtn").addEventListener("click", () => {
+  const dark = document.body.dataset.theme === "dark";
+  document.body.dataset.theme = dark ? "light" : "dark";
+  $("themeBtn").textContent = dark ? "🌙 Dark" : "☀ Light";
+});
+
+async function refreshLLMBadge() {
+  try {
+    const marketing = await api("/api/ai/marketing", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    $("llmBadge").textContent = marketing.provider + " · " + marketing.model;
+  } catch (e) {
+    $("llmBadge").textContent = "LLM: unavailable";
+  }
+}
+
+async function refreshDB() {
+  try {
+    const status = await api("/api/db/status");
+    $("dbStatus").innerHTML =
+      "<div><b>Storage:</b> " + esc(status.storage) + "</div>" +
+      "<div class='mono' style='font-size:11px; margin-top:6px'>" + esc(status.storageDescription) + "</div>" +
+      "<div style='margin-top:8px'>Collections: " + Object.entries(status.collections).map(([k, v]) => "<span class='chip'>" + k + ": " + v.count + "</span>").join(" ") + "</div>";
+  } catch (e) {
+    $("dbStatus").textContent = "Could not reach the API — is the server running?";
+  }
+  try {
+    const data = await api("/api/db/users");
+    $("userCount").textContent = data.count;
+    if (data.users.length === 0) {
+      $("usersBody").innerHTML = '<tr><td colspan="3" class="muted">No users yet. Register one to write to the database.</td></tr>';
+    } else {
+      $("usersBody").innerHTML = data.users.map((u) =>
+        "<tr><td>" + esc(u.name) + "</td><td class='mono'>" + esc(u.email) + "</td><td class='mono' style='font-size:11px'>" + esc(u.password) + "</td></tr>"
+      ).join("");
+    }
+  } catch (e) { /* ignore */ }
+}
+
+// ── Accounts & Database ──
+async function register() {
+  hideError("regError");
+  try {
+    const data = await api("/api/auth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: $("regName").value, email: $("regEmail").value, password: $("regPass").value }),
+    });
+    $("regOk").textContent = "Created " + data.user.email;
+    $("regName").value = ""; $("regEmail").value = ""; $("regPass").value = "";
+    refreshDB();
+  } catch (e) { showError("regError", e.message); }
+}
+
+async function login() {
+  hideError("logError");
+  try {
+    const data = await api("/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("logEmail").value, password: $("logPass").value }),
+    });
+    $("meName").textContent = data.user.name;
+    $("meEmail").textContent = data.user.email;
+    $("meToken").value = data.token;
+    $("meCard").style.display = "block";
+    $("logOk").textContent = "Signed in";
+    refreshDB();
+  } catch (e) { showError("logError", e.message); }
+}
+$("regBtn").addEventListener("click", register);
+$("logBtn").addEventListener("click", login);
+
+// ── AI Models ──
+async function scoreLead() {
+  const btn = $("scoreBtn"); btn.disabled = true;
+  $("scoreMeta").textContent = "running…";
+  try {
+    const signals = $("aiSignals").value.split("\n").map((s) => s.trim()).filter(Boolean);
+    const data = await api("/api/ai/score-lead", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform: $("aiPlatform").value, urgency: $("aiUrgency").value, signals, behavioralSentence: signals.join(" ") }),
+    });
+    const lead = data.lead;
+    $("scoreVal").textContent = lead.score;
+    $("scoreBar").style.width = lead.score + "%";
+    const prio = $("scorePrio"); prio.textContent = lead.priority; prio.className = "pill " + lead.priority;
+    $("scoreConf").textContent = "confidence " + (lead.confidenceLevel * 100) + "%";
+    $("scoreTrend").textContent = "Trend: " + lead.trendLine;
+    $("scoreAction").textContent = "Recommended action: " + lead.recommendedAction;
+    $("scoreAction").style.display = "block";
+    $("scoreModel").textContent = data.model.name + " · ONNX " + data.model.onnxBaseScore + " · blend " + data.model.blend + " · tokens: " + data.model.seqLen + " → seq of " + data.model.tokenSequence.length;
+    $("factorBody").innerHTML = lead.scoreBreakdown.map((f) =>
+      "<tr><td><b>" + esc(f.label) + "</b><br><span class='muted' style='font-size:11px'>" + f.dimension + "</span></td>" +
+      "<td>" + f.rawValue + "</td><td>" + f.weight + "</td><td>" + f.contribution + "</td>" +
+      "<td style='font-size:11px'>" + f.evidence.map((e) => esc(e)).join("<br>") + " <span class='muted'>(" + f.trend + ")</span></td></tr>"
+    ).join("");
+    $("scoreMeta").textContent = "model output above";
+  } catch (e) {
+    $("scoreMeta").textContent = "Error: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+$("scoreBtn").addEventListener("click", scoreLead);
+
+// ── LLM ──
+async function chat() {
+  const btn = $("chatBtn"); btn.disabled = true;
+  $("chatMeta").textContent = "…";
+  try {
+    const data = await api("/api/ai/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: $("chatQuery").value, history: [] }),
+    });
+    $("chatOut").textContent = data.message;
+    $("chatOut").style.display = "block";
+    $("chatActions").innerHTML = (data.actions || []).map((a) =>
+      "<code>" + esc(JSON.stringify(a)) + "</code>"
+    ).join(" ");
+    $("chatActions").style.display = "block";
+    $("chatMeta").textContent = data.provider + " · " + data.model;
+  } catch (e) {
+    $("chatMeta").textContent = "Error: " + e.message;
+  } finally { btn.disabled = false; }
+}
+$("chatBtn").addEventListener("click", chat);
+$("chatQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") chat(); });
+
+async function strategy() {
+  const btn = $("stratBtn"); btn.disabled = true;
+  $("stratMeta").textContent = "…";
+  try {
+    const data = await api("/api/ai/marketing", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ assignTasks: $("assignTasks").checked }),
+    });
+    let html = esc(data.strategy).replace(/\*\*(.*?)\*\*/g, "<b>$1</b>");
+    $("stratOut").innerHTML = html;
+    if (data.tasks && data.tasks.length) {
+      html += "<br><br><b>Tasks</b><br>" + data.tasks.map((t) => "• [" + esc(t.priority) + "] " + esc(t.assignee) + " — " + esc(t.title)).join("<br>");
+      $("stratOut").innerHTML = html;
+    }
+    $("stratOut").style.display = "block";
+    $("stratMeta").textContent = data.provider + " · " + data.model;
+  } catch (e) {
+    $("stratMeta").textContent = "Error: " + e.message;
+  } finally { btn.disabled = false; }
+}
+$("stratBtn").addEventListener("click", strategy);
+
+async function reviews() {
+  const btn = $("revBtn"); btn.disabled = true;
+  $("revMeta").textContent = "…";
+  try {
+    const data = await api("/api/ai/reviews", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productName: $("prodName").value, productDescription: $("prodDesc").value, count: Number($("prodCount").value) || 5 }),
+    });
+    const s = data.summary;
+    let html = "Avg rating: <b>" + s.averageRating + "/5</b> · " + s.totalReviews + " reviews · " + s.recommendedPercent + "% recommend<br><br>";
+    html += data.reviews.map((r) =>
+      "<b>" + "★".repeat(r.rating) + "☆".repeat(5 - r.rating) + "</b> " + esc(r.title) + " — <i>" + esc(r.reviewer.name) + "</i><br>" + esc(r.body) + (r.cons && r.cons.length ? "<br><span class='muted'>Cons: " + esc(r.cons.join("; ")) + "</span>" : "")
+    ).join("<br><br>");
+    $("revOut").innerHTML = html;
+    $("revOut").style.display = "block";
+    $("revMeta").textContent = data.provider + " · " + data.model;
+  } catch (e) {
+    $("revMeta").textContent = "Error: " + e.message;
+  } finally { btn.disabled = false; }
+}
+$("revBtn").addEventListener("click", reviews);
+
+refreshLLMBadge();
+refreshDB();
+</script>
+</body>
+</html>
